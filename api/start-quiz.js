@@ -1,4 +1,15 @@
 export default async function handler(req, res) {
+  // --- CORS HEADERS ---
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  // --- Handle preflight ---
+  if (req.method === "OPTIONS") {
+    return res.status(200).end();
+  }
+
+  // --- Only allow POST ---
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
@@ -24,12 +35,15 @@ export default async function handler(req, res) {
     const text = raw?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
 
     let result;
-    try { result = JSON.parse(text); }
-    catch { result = fallback(safeLocale); }
+    try {
+      result = JSON.parse(text);
+    } catch {
+      result = fallback(safeLocale);
+    }
 
-    res.status(200).json(result);
-  } catch {
-    res.status(500).json(fallback(safeLocale));
+    return res.status(200).json(result);
+  } catch (e) {
+    return res.status(500).json(fallback(safeLocale));
   }
 }
 
